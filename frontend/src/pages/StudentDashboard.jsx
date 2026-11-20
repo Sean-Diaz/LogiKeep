@@ -1,46 +1,75 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Package, ArrowRight, User, Pencil } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import StatusBadge from '../components/StatusBadge';
 import Calendar from '../components/Calendar';
-
-// SAMPLE DATA. Stage 7 replaces this with the student's real records.
-const EQUIPMENT = [
-  { id: 1, name: 'Chair', available: 112 },
-  { id: 2, name: 'Table', available: 34 },
-  { id: 3, name: 'Volleyball Net', available: 1 },
-];
-const REQUESTS = [
-  { id: 1, label: 'Chair x 2', date: '10/25/26', status: 'pending' },
-  { id: 2, label: 'Table x 1', date: '10/24/26', status: 'approved' },
-  { id: 3, label: 'Volleyball Court', date: '10/20/26', status: 'returned' },
-];
-const BORROWED = [
-  { id: 1, label: 'Volleyball Net', due: 'Due 10/26/26' },
-  { id: 2, label: 'Chair x 4', due: 'Due 10/27/26' },
-];
+import Loader from '../components/Loader';
+import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/useToast';
+import { listItems, errorMessage } from '../services/inventoryApi';
+import { listMyRequests, describeItems } from '../services/requestApi';
+import { formatDate } from '../utils/dates';
 
 export default function StudentDashboard() {
+  const { profile } = useAuth();
+  const toast = useToast();
+  const [equipment, setEquipment] = useState([]);
+  const [recent, setRecent] = useState([]);
+  const [holding, setHolding] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    Promise.all([
+      listItems('equipment', { available_only: 'true', limit: 3 }),
+      listMyRequests({ limit: 3 }),
+      listMyRequests({ status: 'active', limit: 5 }),
+    ])
+      .then(([eq, req, active]) => {
+        if (cancelled) return;
+        setEquipment(eq.data);
+        setRecent(req.data);
+        setHolding(active.data);
+      })
+      .catch((err) => { if (!cancelled) toast.error(errorMessage(err, 'Could not load your dashboard.')); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+
+    return () => { cancelled = true; };
+  }, [toast]);
+
+  const name = profile?.full_name || profile?.username || profile?.email || 'Student';
+
+  if (loading) return <Loader />;
+
   return (
     <>
-      <PageHeader title="Dashboard" subtitle="Your equipment requests at a glance (sample data)." />
+      <PageHeader title="Dashboard" subtitle="Your equipment requests at a glance." />
 
       <div className="dash-grid">
         <div>
           <section className="card section">
-            <h2>Equipments</h2>
-            <div className="equip-grid">
-              {EQUIPMENT.map((item) => (
-                <article key={item.id} className="equip-card">
-                  <div className="equip-img"><Package size={40} aria-hidden="true" /></div>
-                  <h3>{item.name}</h3>
-                  <p className="muted">{item.available} available</p>
-                  <Link className="request-link" to="/student/request/new">
-                    Request <ArrowRight size={16} aria-hidden="true" />
-                  </Link>
-                </article>
-              ))}
+            <div className="section-head">
+              <h2>Equipments</h2>
+              <Link to="/student/equipment">Browse all</Link>
             </div>
+            {equipment.length === 0 ? (
+              <p className="muted">Nothing is available right now.</p>
+            ) : (
+              <div className="equip-grid">
+                {equipment.map((item) => (
+                  <article key={item.id} className="equip-card">
+                    <div className="equip-img"><Package size={40} aria-hidden="true" /></div>
+                    <h3>{item.name}</h3>
+                    <p className="muted">{item.available_quantity} available</p>
+                    <Link className="request-link" to={`/student/request/new?type=equipment&id=${item.id}`}>
+                      Request <ArrowRight size={16} aria-hidden="true" />
+                    </Link>
+                  </article>
+                ))}
+              </div>
+            )}
           </section>
 
           <section className="card section">
@@ -48,15 +77,19 @@ export default function StudentDashboard() {
               <h2>My Request</h2>
               <Link to="/student/requests">See All</Link>
             </div>
-            <ul className="list">
-              {REQUESTS.map((r) => (
-                <li key={r.id}>
-                  <span>{r.label}</span>
-                  <span className="muted">{r.date}</span>
-                  <StatusBadge status={r.status} />
-                </li>
-              ))}
-            </ul>
+            {recent.length === 0 ? (
+              <p className="muted">You have not made any requests yet.</p>
+            ) : (
+              <ul className="list">
+                {recent.map((r) => (
+                  <li key={r.id}>
+                    <span>{describeItems(r)}</span>
+                    <span className="muted">{formatDate(r.created_at)}</span>
+                    <StatusBadge status={r.status} />
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </div>
 
@@ -68,7 +101,7 @@ export default function StudentDashboard() {
             </div>
             <div className="profile-box">
               <span className="avatar big"><User size={36} aria-hidden="true" /></span>
-              <strong>Student User</strong>
+              <strong>{name}</strong>
             </div>
           </section>
 
@@ -79,16 +112,23 @@ export default function StudentDashboard() {
           <section className="card">
             <div className="section-head">
               <h3>Borrowed Items</h3>
-              <Link to="/student/history">View All</Link>
+              <Link to="/student/requests">View All</Link>
             </div>
-            <ul className="list compact">
-              {BORROWED.map((b) => (
-                <li key={b.id}>
-                  <span>{b.label}</span>
-                  <span className="muted">{b.due}</span>
-                </li>
-              ))}
-            </ul>
+            {holding.length === 0 ? (
+              <p className="muted">Nothing borrowed right now.</p>
+            ) : (
+              <ul className="list compact">
+                {holding.map((r) => (
+                  <li key={r.id}>
+                    <span>{describeItems(r)}</span>
+                    <span className="muted">
+                      {r.status === 'overdue' ? 'Overdue, was due ' : 'Due '}
+                      {formatDate(r.expected_return)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </aside>
       </div>

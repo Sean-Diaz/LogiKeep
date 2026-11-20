@@ -1,73 +1,75 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { GitPullRequest, RotateCcw, Boxes, PackageOpen, Clock } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import StatCard from '../components/StatCard';
 import DataTable from '../components/DataTable';
 import StatusBadge from '../components/StatusBadge';
-import ConfirmDialog from '../components/ConfirmDialog';
+import { StudentCell } from '../components/RequestCells';
 import { useToast } from '../hooks/useToast';
-
-// SAMPLE DATA. Stage 9 replaces this with real numbers from the API.
-const SAMPLE_ROWS = [
-  { id: 1, name: 'Barabat, Sam', student_id: '12345', program: 'BSIT', item: 'Basketball Court', date: '10/22/26', due: '10/23/26', status: 'overdue' },
-  { id: 2, name: 'Oliva, Nicole', student_id: '67890', program: 'BSIT', item: 'Volleyball Court', date: '10/24/26', due: '10/26/26', status: 'borrowed' },
-  { id: 3, name: 'Dupa, Sean', student_id: '11121', program: 'BSIT', item: 'Badminton Court', date: '10/26/26', due: '10/27/26', status: 'approved' },
-];
-
-const COLUMNS = [
-  { key: 'name', header: 'Name' },
-  { key: 'student_id', header: 'ID' },
-  { key: 'program', header: 'Program' },
-  { key: 'item', header: 'Item' },
-  { key: 'date', header: 'Date' },
-  { key: 'due', header: 'Due' },
-  { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
-];
+import { fetchStats, fetchAdminRequests, txOf } from '../services/adminApi';
+import { errorMessage } from '../services/inventoryApi';
+import { describeItems } from '../services/requestApi';
+import { formatDate } from '../utils/dates';
 
 export default function AdminDashboard() {
   const toast = useToast();
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [stats, setStats] = useState(null);
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    Promise.all([fetchStats(), fetchAdminRequests({ status: 'active', limit: 5 })])
+      .then(([s, list]) => {
+        if (cancelled) return;
+        setStats(s);
+        setRows(list.data);
+      })
+      .catch((err) => { if (!cancelled) toast.error(errorMessage(err, 'Could not load the dashboard.')); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+
+    return () => { cancelled = true; };
+  }, [toast]);
+
+  const columns = [
+    { key: 'student', header: 'Student', render: (r) => <StudentCell student={r.student} /> },
+    { key: 'course', header: 'Program', render: (r) => r.student?.program || '-' },
+    { key: 'items', header: 'Items', render: (r) => <span className="wrap">{describeItems(r)}</span> },
+    { key: 'date', header: 'Date', render: (r) => formatDate(r.borrow_date) },
+    { key: 'due', header: 'Due', render: (r) => formatDate(txOf(r)?.due_date || r.expected_return) },
+    { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
+  ];
+
+  const s = stats || {};
 
   return (
     <>
-      <PageHeader title="Dashboard" subtitle="Overview of borrowing activity (sample data)." />
+      <PageHeader title="Dashboard" subtitle="Overview of borrowing activity." />
 
       <div className="stat-grid">
-        <StatCard wide label="Borrowed Item" value="12" hint="items borrowed" />
-        <StatCard icon={GitPullRequest} value="3" label="Pending requests" />
-        <StatCard icon={RotateCcw} value="2" label="Items returned" />
-        <StatCard icon={Boxes} value="224" label="Total equipment" />
-        <StatCard icon={PackageOpen} value="147" label="Available" />
-        <StatCard icon={Clock} value="1" label="Overdue" />
+        <StatCard wide label="Borrowed Item" value={loading ? '...' : s.borrowedItems ?? 0} hint="items borrowed" />
+        <StatCard icon={GitPullRequest} value={loading ? '...' : s.pending ?? 0} label="Pending requests" />
+        <StatCard icon={RotateCcw} value={loading ? '...' : s.returned ?? 0} label="Items returned" />
+        <StatCard icon={Boxes} value={loading ? '...' : s.totalEquipment ?? 0} label="Total equipment" />
+        <StatCard icon={PackageOpen} value={loading ? '...' : s.availableEquipment ?? 0} label="Available" />
+        <StatCard icon={Clock} value={loading ? '...' : s.overdue ?? 0} label="Overdue" />
       </div>
 
       <section className="card section">
-        <h3>Currently borrowed</h3>
-        <DataTable columns={COLUMNS} rows={SAMPLE_ROWS} />
-      </section>
-
-      {/* Temporary: lets you test the shared components. Removed in Stage 9. */}
-      <section className="card section">
-        <h3>Component check (temporary)</h3>
-        <div className="btn-row">
-          <button type="button" className="btn btn-sm" onClick={() => toast.success('Saved successfully.')}>Success toast</button>
-          <button type="button" className="btn btn-sm" onClick={() => toast.error('Something went wrong.')}>Error toast</button>
-          <button type="button" className="btn btn-sm btn-ghost" onClick={() => setDialogOpen(true)}>Confirm dialog</button>
+        <div className="section-head">
+          <h3>Currently borrowed</h3>
+          <Link to="/admin/borrowed">View all</Link>
         </div>
+        <DataTable
+          columns={columns}
+          rows={rows}
+          loading={loading}
+          emptyTitle="Nothing is borrowed right now"
+          emptyText="Checked-out items will appear here."
+        />
       </section>
-
-      <ConfirmDialog
-        open={dialogOpen}
-        title="Reject this request?"
-        message="The student will be notified that the request was rejected."
-        confirmLabel="Reject"
-        danger
-        onCancel={() => setDialogOpen(false)}
-        onConfirm={() => {
-          setDialogOpen(false);
-          toast.success('Dialog confirmed.');
-        }}
-      />
     </>
   );
 }

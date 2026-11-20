@@ -1,10 +1,11 @@
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import Loader from './Loader';
 
 // Wrap protected pages. `role` is the only role allowed through;
 // a logged-in user with the wrong role is sent to their own dashboard.
-export default function ProtectedRoute({ role, children }) {
+// pathless layout routes render their child page through <Outlet />.
+export default function ProtectedRoute({ role }) {
   const { session, profile, profileFailed, loading } = useAuth();
   const location = useLocation();
 
@@ -38,5 +39,5 @@ export default function ProtectedRoute({ role, children }) {
     return <Navigate to={profile.role === 'admin' ? '/admin' : '/student'} replace />;
   }
 
-  return children;
+  return <Outlet />;
 }

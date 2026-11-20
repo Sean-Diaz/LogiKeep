@@ -55,8 +55,11 @@ export default function Landing() {
       <footer id="contact" className="landing-footer">
         <h2>Contact</h2>
         {/* Replace with your school's real contact details. */}
-        <p>Marvin C Banihit</p>
-        <p>MarvinBanihit@gmail.com</p>
+        <p>LogiKeep@gmail.com</p>
+        <p>SeanDiazDupa</p>
+        <p>SamJanBarabat</p>
+        <p>NicoleOliva</p>
+        <p>Benedict(AKA Tibok)</p>
       </footer>
     </div>
   );

@@ -1,10 +1,11 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import Loader from './Loader';
 
 // Wrap Login / Register / etc. A logged-in user never sees these pages —
 // they are sent straight to their own dashboard.
-export default function PublicOnlyRoute({ children }) {
+// pathless layout routes render their child page through <Outlet />.
+export default function PublicOnlyRoute() {
   const { session, profile, recovery, loading } = useAuth();
 
   if (loading) return <Loader label="Checking your session..." />;
@@ -15,5 +16,5 @@ export default function PublicOnlyRoute({ children }) {
     return <Navigate to={profile.role === 'admin' ? '/admin' : '/student'} replace />;
   }
 
-  return children;
+  return <Outlet />;
 }

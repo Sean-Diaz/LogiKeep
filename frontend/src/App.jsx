@@ -10,56 +10,65 @@ import ResetPassword from './pages/ResetPassword';
 import AdminDashboard from './pages/AdminDashboard';
 import StudentDashboard from './pages/StudentDashboard';
 import Profile from './pages/Profile';
+import Inventory from './pages/Inventory';
+import Equipments from './pages/Equipments';
+import ItemDetails from './pages/ItemDetails';
+import RequestForm from './pages/RequestForm';
+import MyRequests from './pages/MyRequests';
+import AdminRequests from './pages/AdminRequests';
+import AdminBorrowed from './pages/AdminBorrowed';
+import AdminReturns from './pages/AdminReturns';
 import PlaceholderPage from './pages/PlaceholderPage';
 import NotFound from './pages/NotFound';
+import AdminHistory from './pages/AdminHistory';
+import AdminUsers from './pages/AdminUsers';
+import AdminReports from './pages/AdminReports';
+import MyHistory from './pages/MyHistory';
+
 
 export default function App() {
   return (
     <Routes>
-      {/* Public pages every URL works (a logged-in user gets bounced to their dashboard). */}
+      {/* Public pages */}
       <Route path="/" element={<Landing />} />
-      <Route path="/login" element={<PublicOnlyRoute><Login /></PublicOnlyRoute>} />
-      <Route path="/register" element={<PublicOnlyRoute><Register /></PublicOnlyRoute>} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-password" element={<PublicOnlyRoute><ResetPassword /></PublicOnlyRoute>} />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
-      {/* Admin pages — the guard checks the session before loading the layout. */}
-      <Route
-        path="/admin"
-        element={
-          <ProtectedRoute role="admin">
-            <AppLayout role="admin" />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<AdminDashboard />} />
-        <Route path="requests" element={<PlaceholderPage title="Request Approval" stage={8} />} />
-        <Route path="borrowed" element={<PlaceholderPage title="Borrowed Equipment" stage={8} />} />
-        <Route path="returns" element={<PlaceholderPage title="Equipment Returns" stage={8} />} />
-        <Route path="inventory" element={<PlaceholderPage title="Inventory" stage={6} />} />
-        <Route path="inventory/:id" element={<PlaceholderPage title="Equipment Details" stage={6} />} />
-        <Route path="facilities" element={<PlaceholderPage title="Facilities" stage={6} />} />
-        <Route path="history" element={<PlaceholderPage title="Borrowing History" stage={9} />} />
-        <Route path="users" element={<PlaceholderPage title="Users" stage={9} />} />
-        <Route path="reports" element={<PlaceholderPage title="Reports" stage={9} />} />
+      <Route element={<PublicOnlyRoute />}>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+      </Route>
+
+      {/* Admin pages */}
+      <Route element={<ProtectedRoute role="admin" />}>
+        <Route path="/admin" element={<AppLayout role="admin" />}>
+          <Route index element={<AdminDashboard />} />
+          <Route path="requests" element={<AdminRequests />} />
+          <Route path="borrowed" element={<AdminBorrowed />} />
+          <Route path="returns" element={<AdminReturns />} />
+          {/* key makes React reset the page when you switch between these two links */}
+          <Route path="inventory" element={<Inventory key="items" initialTab="equipment" />} />
+          <Route path="inventory/:id" element={<ItemDetails kind="equipment" />} />
+          <Route path="facilities" element={<Inventory key="facilities" initialTab="facility" />} />
+          <Route path="facilities/:id" element={<ItemDetails kind="facility" />} />
+          <Route path="history" element={<AdminHistory />} />
+          <Route path="users" element={<AdminUsers />} />
+          <Route path="reports" element={<AdminReports />} />
+        </Route>
       </Route>
 
       {/* Student pages */}
-      <Route
-        path="/student"
-        element={
-          <ProtectedRoute role="student">
-            <AppLayout role="student" />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<StudentDashboard />} />
-        <Route path="equipment" element={<PlaceholderPage title="Equipments" stage={6} />} />
-        <Route path="equipment/:id" element={<PlaceholderPage title="Equipment Details" stage={6} />} />
-        <Route path="request/new" element={<PlaceholderPage title="Borrowing Request" stage={7} />} />
-        <Route path="requests" element={<PlaceholderPage title="My Requests" stage={7} />} />
-        <Route path="history" element={<PlaceholderPage title="My History" stage={9} />} />
-        <Route path="profile" element={<Profile />} />
+      <Route element={<ProtectedRoute role="student" />}>
+        <Route path="/student" element={<AppLayout role="student" />}>
+          <Route index element={<StudentDashboard />} />
+          <Route path="equipment" element={<Equipments />} />
+          <Route path="equipment/:id" element={<ItemDetails kind="equipment" />} />
+          <Route path="facility/:id" element={<ItemDetails kind="facility" />} />
+          <Route path="request/new" element={<RequestForm />} />
+          <Route path="requests" element={<MyRequests />} />
+          <Route path="history" element={<MyHistory />} />
+          <Route path="profile" element={<Profile />} />
+        </Route>
       </Route>
 
       <Route path="*" element={<NotFound />} />

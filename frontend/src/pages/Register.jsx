@@ -34,8 +34,11 @@ export default function Register() {
     try {
       const { error, needsConfirmation } = await signUp(form);
       if (error) {
-        // e.g. a duplicate Student ID makes the profile trigger fail.
-        toast.error(error.message);
+        // A failed profile trigger (e.g. duplicate Student ID) returns this generic message.
+        const msg = /database error/i.test(error.message)
+          ? 'That Student ID is already registered.'
+          : error.message || 'Could not create the account.';
+        toast.error(msg);
         return;
       }
       if (needsConfirmation) {
