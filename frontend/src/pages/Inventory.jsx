@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Plus, Pencil, Tags } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import SearchBar from '../components/SearchBar';
@@ -19,7 +19,8 @@ const LIMIT = 10;
 // initialTab: 'equipment' (Items) or 'facility'
 export default function Inventory({ initialTab = 'equipment' }) {
   const toast = useToast();
-  const [tab, setTab] = useState(initialTab);
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'facility' ? 'facility' : initialTab;
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [showInactive, setShowInactive] = useState(false);
@@ -91,8 +92,8 @@ export default function Inventory({ initialTab = 'equipment' }) {
 
   
 
-  const changeTab = (next) => {
-    setTab(next);
+    const changeTab = (next) => {
+    setParams(next === 'facility' ? { tab: 'facility' } : {});
     setSearch('');
     setCategoryFilter('');
     setPage(1);
