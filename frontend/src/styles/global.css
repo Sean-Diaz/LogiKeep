@@ -333,3 +333,12 @@ a { color: var(--navy); }
 @media (max-width: 900px) {
   .report-grid { grid-template-columns: 1fr; }
 }
+
+/* Back link on login/register pages */
+.auth-form { position: relative; }
+.auth-back {
+  position: absolute; top: 1.5rem; left: 1.5rem;
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  text-decoration: none; color: var(--navy); font-weight: 500;
+}
+.auth-back:hover { text-decoration: underline; }
