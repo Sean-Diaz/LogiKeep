@@ -19,8 +19,8 @@ export default function AuthLayout({ panelSide = 'left', heading, text, buttonLa
     </section>
   );
 
-  return (
-    <div className="auth">
+    return (
+    <div className={`auth auth-panel-${panelSide}`}>
       {panelSide === 'left' ? <>{panel}{form}</> : <>{form}{panel}</>}
     </div>
   );

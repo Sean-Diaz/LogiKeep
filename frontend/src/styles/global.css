@@ -342,3 +342,22 @@ a { color: var(--navy); }
   text-decoration: none; color: var(--navy); font-weight: 500;
 }
 .auth-back:hover { text-decoration: underline; }
+
+/* ===== Slide animation between Login and Register ===== */
+@keyframes slide-in-from-left  { from { transform: translateX(-60px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes slide-in-from-right { from { transform: translateX(60px);  opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Register: panel on the left, form on the right.
+   Arriving from Login, the panel slides in from the right and the form from the left. */
+.auth-panel-left  .auth-panel { animation: slide-in-from-right 0.5s ease both; }
+.auth-panel-left  .auth-form  { animation: slide-in-from-left  0.5s ease both; }
+
+/* Login: form on the left, panel on the right.
+   Arriving from Register, the panel slides in from the left and the form from the right. */
+.auth-panel-right .auth-panel { animation: slide-in-from-left  0.5s ease both; }
+.auth-panel-right .auth-form  { animation: slide-in-from-right 0.5s ease both; }
+
+/* Respect users who turn animations off */
+@media (prefers-reduced-motion: reduce) {
+  .auth-panel, .auth-form { animation: none !important; }
+}
